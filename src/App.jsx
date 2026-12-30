@@ -328,7 +328,17 @@ const SIDEBAR_FIELDS = [
   { key:"intensidad", label:"Intensidad", placeholder:"baja / media / alta", unit:"" },
 ];
 
-function Sidebar({ profile, messages, collapsed, onToggle, onSave, onReset }) {
+function useIsMobile(max = 700) {
+  const [m, setM] = useState(() => typeof window !== "undefined" && window.innerWidth <= max);
+  useEffect(() => {
+    const on = () => setM(window.innerWidth <= max);
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, [max]);
+  return m;
+}
+
+function Sidebar({ profile, messages, collapsed, onToggle, onSave, onReset, mobile }) {
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState(profile);
 
@@ -350,7 +360,9 @@ function Sidebar({ profile, messages, collapsed, onToggle, onSave, onReset }) {
   };
 
   return (
-    <div style={{ width:collapsed?48:210, background:"rgba(0,0,0,0.28)", backdropFilter:"blur(16px)", borderRight:"1px solid rgba(82,183,136,0.15)", display:"flex", flexDirection:"column", transition:"width 0.25s ease", overflow:"hidden", flexShrink:0 }}>
+    <div style={mobile
+      ? { position:"fixed", top:0, left:0, bottom:0, zIndex:50, width:collapsed?0:"min(82vw,300px)", background:"#0b2419", borderRight:collapsed?"none":"1px solid rgba(82,183,136,0.25)", display:"flex", flexDirection:"column", transition:"width 0.25s ease", overflow:"hidden", paddingTop:"env(safe-area-inset-top)", boxShadow:collapsed?"none":"6px 0 24px rgba(0,0,0,0.5)" }
+      : { width:collapsed?48:210, background:"rgba(0,0,0,0.28)", backdropFilter:"blur(16px)", borderRight:"1px solid rgba(82,183,136,0.15)", display:"flex", flexDirection:"column", transition:"width 0.25s ease", overflow:"hidden", flexShrink:0 } }>
       <button onClick={onToggle} style={{ background:"none", border:"none", cursor:"pointer", padding:"13px", display:"flex", alignItems:"center", justifyContent:collapsed?"center":"flex-start", gap:8, borderBottom:"1px solid rgba(82,183,136,0.12)", color:"#74c69d", whiteSpace:"nowrap" }}>
         <span style={{ fontSize:19 }}>🥦</span>
         {!collapsed && <span style={{ fontFamily:"'Playfair Display',serif", color:"#d8f3dc", fontWeight:700, fontSize:14 }}>NutriPro</span>}
@@ -455,6 +467,7 @@ export default function NutriPro() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
+  const isMobile = useIsMobile();
   const [pendingImage, setPendingImage] = useState(null);
   const [statusMsg, setStatusMsg] = useState("");
   const bottomRef = useRef(null);
@@ -582,7 +595,7 @@ export default function NutriPro() {
   }
 
   return (
-    <div style={{ height:"100vh", display:"flex", flexDirection:"row", background:"linear-gradient(160deg,#081c15 0%,#1b4332 45%,#2d6a4f 100%)", fontFamily:"'DM Sans','Segoe UI',sans-serif", overflow:"hidden" }}>
+    <div style={{ height:"100dvh", display:"flex", flexDirection:"row", background:"linear-gradient(160deg,#081c15 0%,#1b4332 45%,#2d6a4f 100%)", fontFamily:"'DM Sans','Segoe UI',sans-serif", overflow:"hidden" }}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500;600&display=swap');
         @keyframes fadeSlideIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
@@ -594,8 +607,13 @@ export default function NutriPro() {
         button:active{opacity:0.8}
       `}</style>
 
+      {phase === "chat" && isMobile && !sidebarCollapsed && (
+        <div onClick={() => setSidebarCollapsed(true)} style={{ position:"fixed", inset:0, zIndex:40, background:"rgba(0,0,0,0.55)" }} />
+      )}
+
       {phase === "chat" && (
         <Sidebar
+          mobile={isMobile}
           profile={profile}
           messages={messages}
           collapsed={sidebarCollapsed}
