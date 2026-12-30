@@ -208,7 +208,7 @@ function StepForm({ saved, onComplete, onImportMessages }) {
 
   const handleImport = () => {
     try {
-      const decoded = JSON.parse(atob(importCode.trim()));
+      const decoded = JSON.parse(decodeB64(importCode.trim()));
       // Support both old format (just profile) and new format {profile, messages}
       const profileData = decoded.profile || decoded;
       if (!profileData.peso || !profileData.edad) throw new Error("Código inválido");
@@ -328,6 +328,15 @@ const SIDEBAR_FIELDS = [
   { key:"intensidad", label:"Intensidad", placeholder:"baja / media / alta", unit:"" },
 ];
 
+// Base64 compatible con tildes y emojis (btoa solo admite Latin1 y rompía la app)
+function encodeB64(str) {
+  return btoa(unescape(encodeURIComponent(str)));
+}
+function decodeB64(code) {
+  const raw = atob(code);
+  try { return decodeURIComponent(escape(raw)); } catch { return raw; } // códigos antiguos
+}
+
 function useIsMobile(max = 700) {
   const [m, setM] = useState(() => typeof window !== "undefined" && window.innerWidth <= max);
   useEffect(() => {
@@ -348,7 +357,7 @@ function Sidebar({ profile, messages, collapsed, onToggle, onSave, onReset, mobi
     const cleanMsgs = (messages || [])
       .slice(-20)
       .map(m => ({ role: m.role, content: m.content }));
-    return btoa(JSON.stringify({ profile: form, messages: cleanMsgs }));
+    return encodeB64(JSON.stringify({ profile: form, messages: cleanMsgs }));
   };
 
   const imc = form.peso && form.altura ? (parseFloat(form.peso) / Math.pow(parseFloat(form.altura)/100,2)).toFixed(1) : null;
